@@ -12,6 +12,16 @@ router = APIRouter(prefix="/publicaciones", tags=["publicaciones"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 
+# Documenta en OpenAPI (/docs) la respuesta 404 de las rutas por id
+RESPUESTA_404 = {
+    404: {
+        "description": "Publicación no encontrada",
+        "content": {
+            "application/json": {"example": {"detail": "Publicación no encontrada"}}
+        },
+    }
+}
+
 
 def obtener_o_404(db: Session, publicacion_id: int) -> Publicacion:
     publicacion = db.get(Publicacion, publicacion_id)
@@ -56,12 +66,12 @@ def listar_publicaciones(
     return list(db.scalars(consulta.order_by(Publicacion.id)))
 
 
-@router.get("/{publicacion_id}", response_model=PublicacionOut)
+@router.get("/{publicacion_id}", response_model=PublicacionOut, responses=RESPUESTA_404)
 def obtener_publicacion(publicacion_id: int, db: DbSession) -> Publicacion:
     return obtener_o_404(db, publicacion_id)
 
 
-@router.put("/{publicacion_id}", response_model=PublicacionOut)
+@router.put("/{publicacion_id}", response_model=PublicacionOut, responses=RESPUESTA_404)
 def reemplazar_publicacion(
     publicacion_id: int, datos: PublicacionIn, db: DbSession
 ) -> Publicacion:
@@ -73,7 +83,9 @@ def reemplazar_publicacion(
     return publicacion
 
 
-@router.delete("/{publicacion_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{publicacion_id}", status_code=status.HTTP_204_NO_CONTENT, responses=RESPUESTA_404
+)
 def eliminar_publicacion(publicacion_id: int, db: DbSession) -> Response:
     publicacion = obtener_o_404(db, publicacion_id)
     db.delete(publicacion)
