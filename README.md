@@ -123,7 +123,8 @@ Como corren sobre SQLite, no verifican el comportamiento propio de PostgreSQL.
 
 - **Validación en dos capas.**
   - **Pydantic** (`app/schemas.py`) valida cada request y, si algo está mal, responde 422 con el detalle por campo. El frontend muestra esos errores junto a cada campo.
-  - **La base de datos** refuerza parte de las reglas: restricciones `CHECK` para `tipo`, `estado` y `precio > 0`, largos máximos y columnas obligatorias. Los largos mínimos solo se validan en la API.- **`PUT` es un reemplazo completo.** Hay que enviar todos los campos; si se omite `estado`, vuelve a `proximo`. Además, se rechazan los campos desconocidos (422).
+  - **La base de datos** refuerza parte de las reglas: restricciones `CHECK` para `tipo`, `estado` y `precio > 0`, largos máximos y columnas obligatorias. Los largos mínimos solo se validan en la API.
+- **`PUT` es un reemplazo completo.** Hay que enviar todos los campos; si se omite `estado`, vuelve a `proximo`. Además, se rechazan los campos desconocidos (422).
 - **Proxy de Vite.** El frontend llama a `/api/...` y Vite lo reenvía a `http://localhost:8000` quitando `/api` (ver `frontend/vite.config.js`). Para el navegador todo viene del mismo origen, por eso el backend no necesita configurar CORS.
 - **`127.0.0.1` en lugar de `localhost`.** PostgreSQL se publica solo en `127.0.0.1` (IPv4) para no exponerlo a la red. La conexión usa esa misma dirección, porque en Windows `localhost` puede intentar primero IPv6 (`::1`).
 
@@ -160,3 +161,7 @@ Como corren sobre SQLite, no verifican el comportamiento propio de PostgreSQL.
         ├── App.jsx
         └── components/       # formulario, filtros, tabla y panel de detalle
 ```
+
+## Uso de IA
+
+Proyecto desarrollado con apoyo de Claude Code (generación de código y documentación) y de Claude como mentor. Probé la aplicación y revisé los cambios por etapas.
