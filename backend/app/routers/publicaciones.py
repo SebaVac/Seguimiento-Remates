@@ -1,12 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Publicacion
-from app.schemas import PublicacionIn, PublicacionOut
+from app.schemas import MAX_BIGINT, Estado, PublicacionIn, PublicacionOut, Tipo
 
 router = APIRouter(prefix="/publicaciones", tags=["publicaciones"])
 
@@ -30,8 +30,30 @@ def crear_publicacion(datos: PublicacionIn, db: DbSession) -> Publicacion:
 
 
 @router.get("", response_model=list[PublicacionOut])
-def listar_publicaciones(db: DbSession) -> list[Publicacion]:
-    return list(db.scalars(select(Publicacion).order_by(Publicacion.id)))
+def listar_publicaciones(
+    db: DbSession,
+    tipo: Tipo | None = None,
+    estado: Estado | None = None,
+    comuna: Annotated[str | None, Query(max_length=60)] = None,
+    precio_min: Annotated[int | None, Query(ge=0, le=MAX_BIGINT)] = None,
+    precio_max: Annotated[int | None, Query(ge=0, le=MAX_BIGINT)] = None,
+) -> list[Publicacion]:
+    # Cada filtro presente agrega un WHERE; SQLAlchemy los une con AND.
+    consulta = select(Publicacion)
+    if tipo is not None:
+        consulta = consulta.where(Publicacion.tipo == tipo)
+    if estado is not None:
+        consulta = consulta.where(Publicacion.estado == estado)
+    if comuna and comuna.strip():
+        # autoescape: un "%" o "_" escrito por el usuario se busca literal, no como comodín
+        consulta = consulta.where(
+            Publicacion.comuna.icontains(comuna.strip(), autoescape=True)
+        )
+    if precio_min is not None:
+        consulta = consulta.where(Publicacion.precio >= precio_min)
+    if precio_max is not None:
+        consulta = consulta.where(Publicacion.precio <= precio_max)
+    return list(db.scalars(consulta.order_by(Publicacion.id)))
 
 
 @router.get("/{publicacion_id}", response_model=PublicacionOut)
