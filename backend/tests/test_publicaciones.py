@@ -56,6 +56,34 @@ def test_put_reemplaza_los_datos(client: TestClient):
     }
 
 
+def test_listar_combina_filtros(client: TestClient):
+    def crear(titulo, tipo, comuna, precio):
+        datos = {**DATOS, "titulo": titulo, "tipo": tipo, "comuna": comuna, "precio": precio}
+        return client.post("/publicaciones", json=datos).json()["id"]
+
+    dentro_1 = crear("Depto Las Condes", "propiedad", "Las Condes", 90_000_000)
+    dentro_2 = crear("Casa Condes", "propiedad", "LAS CONDES", 120_000_000)
+    crear("Auto Las Condes", "auto", "Las Condes", 100_000_000)  # tipo distinto
+    crear("Casa Providencia", "propiedad", "Providencia", 100_000_000)  # otra comuna
+    crear("Casa barata", "propiedad", "Las Condes", 50_000_000)  # bajo el mínimo
+    crear("Casa cara", "propiedad", "Las Condes", 200_000_000)  # sobre el máximo
+
+    respuesta = client.get(
+        "/publicaciones",
+        params={
+            "tipo": "propiedad",
+            "comuna": "condes",  # parcial y sin distinguir mayúsculas
+            "precio_min": 90_000_000,  # inclusivo
+            "precio_max": 120_000_000,  # inclusivo
+        },
+    )
+
+    assert respuesta.status_code == 200
+    assert [p["id"] for p in respuesta.json()] == [dentro_1, dentro_2]
+    # Con autoescape, "%" se busca literal (ninguna comuna lo tiene), no como comodín
+    assert client.get("/publicaciones", params={"comuna": "%"}).json() == []
+
+
 def test_delete_devuelve_204_y_luego_get_404(client: TestClient):
     creada = client.post("/publicaciones", json=DATOS).json()
 

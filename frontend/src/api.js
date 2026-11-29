@@ -9,6 +9,8 @@ const NOMBRES_CAMPO = {
   comuna: "Comuna",
   estado: "Estado",
   fecha_remate: "Fecha de remate",
+  precio_min: "Precio mínimo",
+  precio_max: "Precio máximo",
 };
 
 // Error con información útil para la interfaz.
@@ -98,8 +100,20 @@ async function request(path = "", options = {}) {
   throw new ApiError(`Error inesperado del servidor (${response.status})${detalle}`, response.status);
 }
 
-export function listarPublicaciones() {
-  return request();
+// filtros: { tipo, estado, comuna, precio_min, precio_max }. Los vacíos no se envían.
+// Ej.: { tipo: "auto", comuna: "maip" } -> /api/publicaciones?tipo=auto&comuna=maip
+export function listarPublicaciones(filtros = {}) {
+  const params = new URLSearchParams();
+  for (const [nombre, valor] of Object.entries(filtros)) {
+    const texto = String(valor ?? "").trim();
+    if (texto !== "") params.append(nombre, texto);
+  }
+  const query = params.toString();
+  return request(query ? `?${query}` : "");
+}
+
+export function obtenerPublicacion(id) {
+  return request(`/${id}`);
 }
 
 export function crearPublicacion(datos) {
